@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAST DELIVERY - ሞተርኛ</title>
+  <!-- የነፃ ካርታ (Leaflet / OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+
+    /* ቆንጆ ራስጌ (Header) ከሎጎ ማስቀመጫ ጋር */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #ff6b00 100%);
+      color: #fff;
+      text-align: center;
+      padding: 22px 16px 26px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+    }
+    .logo-slot {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #ffb703;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 900;
+      color: #ff6b00;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    /* የራስህን ሎጎ ምስል ስታገኝ ከታች ያለውን img መጠቀም ትችላለህ */
+    .logo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .header h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1.5px; color: #ffb703; }
+    .header p { margin: 5px 0 0; font-size: 14px; font-weight: 600; color: #f8fafc; opacity: 0.95; }
+
+    .wrap { max-width: 480px; margin: -14px auto 36px; padding: 0 14px; }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      margin-bottom: 16px;
+    }
+
+    .group { margin-bottom: 15px; }
+    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+
+    /* የኢትዮጵያ ባንዲራ +251 ስልክ ሳጥን */
+    .phone-wrap {
+      display: flex;
+      align-items: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      overflow: hidden;
+      transition: 0.2s;
+    }
+    .phone-wrap:focus-within { border-color: #ff6b00; background: #fff; }
+    .phone-prefix {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 12px;
+      background: #e2e8f0;
+      font-weight: 800;
+      font-size: 15px;
+      color: #0f172a;
+      border-right: 2px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    .phone-wrap input {
+      border: none;
+      background: transparent;
+      padding: 14px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      outline: none;
+      letter-spacing: 0.5px;
+    }
+
+    /* ቦታ መሙያ */
+    .loc-row { display: flex; gap: 8px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 15px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      outline: none;
+      transition: 0.2s;
+    }
+    input[type="text"]:focus { border-color: #ff6b00; background: #fff; }
+    .gps-btn {
+      background: #0f172a;
+      color: #ffb703;
+      border: none;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ካርታ */
+    #map {
+      height: 190px;
+      width: 100%;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      margin: 12px 0 6px;
+      z-index: 1;
+    }
+    .map-hint { font-size: 12px; color: #64748b; text-align: center; margin-bottom: 12px; }
+
+    /* አዝራሮች */
+    .btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-order { background: linear-gradient(135deg, #ff6b00, #f59e0b); color: #fff; }
+    .btn-cancel { background: #ef4444; color: #fff; }
+    .btn-ok { background: #16a34a; color: #fff; }
+    .row { display: flex; gap: 10px; margin-top: 12px; }
+
+    /* ዋጋ ማሳያ */
+    .price-box {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #fff7ed;
+      border: 2px solid #ff6b00;
+      text-align: center;
+    }
+    .km-badge {
+      display: inline-block;
+      background: #0f172a;
+      color: #ffb703;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .price-big { font-size: 32px; font-weight: 900; color: #ff6b00; margin: 4px 0; }
+    .sub-txt { font-size: 12px; color: #64748b; }
+
+    /* መልእክቶች */
+    .msg {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-align: center;
+      font-size: 14px;
+    }
+    .err { background: #fee2e2; color: #b91c1c; border: 1px solid #f87171; }
+    .ok { background: #dcfce7; color: #15803d; border: 1px solid #4ade80; display: block; }
+
+    /* የሞተርኛ ዝርዝር */
+    .badge-rider {
+      display: inline-block;
+      background: #0f172a;
+      color: #ffb703;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .line { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    .line:last-child { border-bottom: none; }
+    .check {
+      display: flex; align-items: center; gap: 10px;
+      background: #f1f5f9; padding: 13px; border-radius: 12px;
+      margin: 12px 0; font-weight: 700; font-size: 14px;
+    }
+    .check input { width: 22px; height: 22px; margin: 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ራስጌ እና የሎጎ ማስቀመጫ -->
+  <div class="header">
+    <div class="logo-slot" id="logoBox">
+      <!-- ሎጎህን ስታስገባ ይህንን img መስመር ክፈት: <img src="logo.png" alt="Fast Delivery Logo"> -->
+      FD
+    </div>
+    <h1>FAST DELIVERY</h1>
+    <p>🏍️ ሞተርኛ • የካርቶን እሽግ እቃ</p>
+  </div>
+
+  <div class="wrap">
+    <!-- 1. የደንበኛ ማዘዣ (ቀላል እና ፈጣን) -->
+    <div id="customerCard" class="card">
+
+      <div class="group">
+        <label>1. የመነሻ ስልክ</label>
+        <div class="phone-wrap">
+          <span class="phone-prefix">🇪🇹 +251</span>
+          <input id="pPhone" type="tel" maxlength="9" placeholder="911223344" inputmode="numeric" />
+        </div>
+      </div>
+
+      <div class="group">
+        <label>2. የመዳረሻ ስልክ</label>
+        <div class="phone-wrap">
+          <span class="phone-prefix">🇪🇹 +251</span>
+          <input id="dPhone" type="tel" maxlength="9" placeholder="922334455" inputmode="numeric" />
+        </div>
+      </div>
+
+      <div class="group">
+        <label>3. መነሻ ቦታ (GPS ወይም ካርታ ላይ ይንኩ)</label>
+        <div class="loc-row">
+          <input id="pLoc" type="text" placeholder="ለምሳሌ፡ ቦሌ መድኃኔዓለም" />
+          <button class="gps-btn" type="button" onclick="useMyGPS()">📍 GPS</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>4. መዳረሻ ቦታ (ካርታ ላይ 2ኛ ጊዜ ይንኩ)</label>
+        <input id="dLoc" type="text" placeholder="ለምሳሌ፡ መገናኛ ማራቶን" />
+      </div>
+
+      <!-- ቀላል ካርታ -->
+      <div id="map"></div>
+      <div class="map-hint" id="mapHint">ካርታ ላይ <b>መነሻ</b> እና <b>መዳረሻ</b> ቦታውን ይንኩ — ርቀቱን በራሱ ያሰላል!</div>
+
+      <button class="btn btn-dark" onclick="calcPrice()">ሂሳብ አሳይ</button>
+      <div id="cErr" class="msg err"></div>
+
+      <!-- የዋጋ ማሳያ እና እዘዝ / ሰርዝ -->
+      <div id="priceBox" class="price-box">
+        <div class="km-badge" id="kmBadge">ርቀት፡ 0 ኪ.ሜ</div>
+        <div id="totalTxt" class="price-big">0 ብር</div>
+        <div class="sub-txt">መነሻ 100 ብር + 50 ብር በየኪሎሜትሩ</div>
+        <div class="row">
+          <button class="btn btn-order" onclick="orderNow()">ትዕዛዝ እዘዝ</button>
+          <button class="btn btn-cancel" onclick="cancelOrder()">ሰርዝ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. የሞተርኛ (ዴሊቨሪ) ገጽ -->
+    <div id="riderCard" class="card hidden">
+      <div style="text-align:center;">
+        <span class="badge-rider">🏍️ በአቅራቢያ ያለ ሞተርኛ</span>
+      </div>
+      <div class="line"><span>መነሻ ቦታ</span><strong id="rPLoc"></strong></div>
+      <div class="line"><span>መነሻ ስልክ</span><strong id="rPPhone"></strong></div>
+      <div class="line"><span>መዳረሻ ቦታ</span><strong id="rDLoc"></strong></div>
+      <div class="line"><span>መዳረሻ ስልክ</span><strong id="rDPhone"></strong></div>
+      <div class="line"><span>ርቀት</span><strong id="rKm"></strong></div>
+      <div class="line"><span>ጠቅላላ ዋጋ</span><strong id="rTotal" style="color:#ff6b00;"></strong></div>
+      <div class="line"><span>ኮሚሽን (15%)</span><strong id="rComm" style="color:#ef4444;"></strong></div>
+      <div class="line"><span>የሞተርኛ ገቢ (85%)</span><strong id="rEarn" style="color:#16a34a;"></strong></div>
+
+      <div id="rStatus" class="msg ok">ሁኔታ፦ ትዕዛዝ ለሞተርኛ ተልኳል</div>
+
+      <button id="btnTake" class="btn btn-order" style="margin-top:12px;" onclick="takeOrder()">ትዕዛዝ ተቀብያለሁ</button>
+
+      <div id="arriveBox" class="hidden">
+        <label class="check">
+          <input id="arrivedChk" type="checkbox" />
+          <span>መዳረሻው ቦታ ላይ በትክክል ደርሻለሁ</span>
+        </label>
+        <button class="btn btn-ok" onclick="finishOrder()">መዳረሻው ጋር ደርሻለሁ</button>
+      </div>
+
+      <div id="rErr" class="msg err"></div>
+      <button class="btn btn-dark" style="margin-top:12px;" onclick="resetAll()">አዲስ ትዕዛዝ</button>
+    </div>
+  </div>
+
+  <script>
+    // የአዲስ አበባ መነሻ ካርታ
+    const map = L.map('map').setView([9.0054, 38.7636], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    let pickupLatLng = null, dropoffLatLng = null;
+    let pMarker = null, dMarker = null, routeLine = null;
+    let calculatedKm = 0, order = null, taken = false;
+
+    // ርቀት ማስሊያ (Haversine formula በኪሎሜትር)
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 +
+                Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateRoute() {
+      if (pMarker) map.removeLayer(pMarker);
+      if (dMarker) map.removeLayer(dMarker);
+      if (routeLine) map.removeLayer(routeLine);
+
+      if (pickupLatLng) pMarker = L.marker(pickupLatLng).addTo(map).bindPopup('መነሻ').openPopup();
+      if (dropoffLatLng) dMarker = L.marker(dropoffLatLng).addTo(map).bindPopup('መዳረሻ').openPopup();
+
+      if (pickupLatLng && dropoffLatLng) {
+        routeLine = L.polyline([pickupLatLng, dropoffLatLng], { color: '#ff6b00', weight: 4 }).addTo(map);
+        map.fitBounds(routeLine.getBounds(), { padding: [25, 25] });
+        calculatedKm = Math.max(1, getDistanceKm(pickupLatLng.lat, pickupLatLng.lng, dropoffLatLng.lat, dropoffLatLng.lng));
+        document.getElementById('mapHint').innerHTML = '✅ ርቀቱ ተሰልቷል፦ <b>' + calculatedKm.toFixed(1) + ' ኪ.ሜ</b>';
+      }
+    }
+
+    // ካርታ ላይ ሲነካ
+    map.on('click', function(e) {
+      if (!pickupLatLng) {
+        pickupLatLng = e.latlng;
+        if (!document.getElementById('pLoc').value.trim()) {
+          document.getElementById('pLoc').value = e.latlng.lat.toFixed(4) + ', ' + e.latlng.lng.toFixed(4);
+        }
+        document.getElementById('mapHint').innerHTML = 'አሁን <b>መዳረሻ</b> ቦታውን ካርታ ላይ ይንኩ';
+      } else {
+        dropoffLatLng = e.latlng;
+        if (!document.getElementById('dLoc').value.trim()) {
+          document.getElementById('dLoc').value = e.latlng.lat.toFixed(4) + ', ' + e.latlng.lng.toFixed(4);
+        }
+      }
+      updateRoute();
+    });
+
+    // የራስህን GPS ማንበብ
+    function useMyGPS() {
+      if (!navigator.geolocation) {
+        alert('ስልክዎ GPS አይደግፍም። ካርታው ላይ መነሻውን ይንኩ።');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        pickupLatLng = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        document.getElementById('pLoc').value = 'የአሁኑ ቦታ (GPS)';
+        map.setView([pickupLatLng.lat, pickupLatLng.lng], 14);
+        updateRoute();
+      }, () => {
+        alert('GPS መፍቀድ አልተቻለም። እባክዎ ካርታው ላይ መነሻውን ይንኩ።');
+      });
+    }
+
+    function calcPrice() {
+      const cErr = document.getElementById('cErr');
+      cErr.style.display = 'none';
+
+      const pPhone = document.getElementById('pPhone').value.trim();
+      const dPhone = document.getElementById('dPhone').value.trim();
+      const pLoc = document.getElementById('pLoc').value.trim();
+      const dLoc = document.getElementById('dLoc').value.trim();
+
+      if (pPhone.length < 9 || dPhone.length < 9 || !pPhone.startsWith('9') || !dPhone.startsWith('9')) {
+        cErr.textContent = 'እባክዎ ትክክለኛ የኢትዮጵያ ስልክ ቁጥር (በ9 የሚጀምር 9 አሃዝ) ያስገቡ።';
+        cErr.style.display = 'block';
+        return;
+      }
+      if (!pLoc || !dLoc) {
+        cErr.textContent = 'መነሻ እና መዳረሻ ቦታ ያስገቡ።';
+        cErr.style.display = 'block';
+        return;
+      }
+      if (!pickupLatLng || !dropoffLatLng) {
+        cErr.textContent = 'እባክዎ ርቀቱ እንዲሰላ ካርታ ላይ መነሻ እና መዳረሻውን ይንኩ።';
+        cErr.style.display = 'block';
+        return;
+      }
+
+      const km = calculatedKm;
+      const total = Math.round(100 + (km * 50)); // መነሻ 100 ብር + 50 ብር/ኪ.ሜ
+      const comm = total * 0.15;
+      const earn = total - comm;
+
+      order = { pPhone: '+251' + pPhone, dPhone: '+251' + dPhone, pLoc, dLoc, km, total, comm, earn };
+
+      document.getElementById('kmBadge').textContent = 'ርቀት፡ ' + km.toFixed(1) + ' ኪ.ሜ';
+      document.getElementById('totalTxt').textContent = total + ' ብር';
+      document.getElementById('priceBox').style.display = 'block';
+    }
+
+    function cancelOrder() {
+      order = null;
+      document.getElementById('priceBox').style.display = 'none';
+    }
+
+    function orderNow() {
+      if (!order) return;
+      taken = false;
+      document.getElementById('rPLoc').textContent = order.pLoc;
+      document.getElementById('rPPhone').textContent = order.pPhone;
+      document.getElementById('rDLoc').textContent = order.dLoc;
+      document.getElementById('rDPhone').textContent = order.dPhone;
+      document.getElementById('rKm').textContent = order.km.toFixed(1) + ' ኪ.ሜ';
+      document.getElementById('rTotal').textContent = order.total + ' ብር';
+      document.getElementById('rComm').textContent = order.comm.toFixed(1) + ' ብር';
+      document.getElementById('rEarn').textContent = order.earn.toFixed(1) + ' ብር';
+
+      document.getElementById('btnTake').classList.remove('hidden');
+      document.getElementById('arriveBox').classList.add('hidden');
+      document.getElementById('arrivedChk').checked = false;
+      document.getElementById('rErr').style.display = 'none';
+      document.getElementById('rStatus').textContent = 'ሁኔታ፦ ትዕዛዝ ለአቅራቢያው ሞተርኛ ተልኳል';
+
+      document.getElementById('customerCard').classList.add('hidden');
+      document.getElementById('riderCard').classList.remove('hidden');
+    }
+
+    function takeOrder() {
+      taken = true;
+      document.getElementById('btnTake').classList.add('hidden');
+      document.getElementById('arriveBox').classList.remove('hidden');
+      document.getElementById('rErr').style.display = 'none';
+      document.getElementById('rStatus').textContent = 'ሁኔታ፦ ትዕዛዝ ተቀብያለሁ (ወደ መዳረሻ)';
+    }
+
+    function finishOrder() {
+      const rErr = document.getElementById('rErr');
+      rErr.style.display = 'none';
+      if (!taken) {
+        rErr.textContent = 'ስህተት! መጀመሪያ ትዕዛዝ ተቀብያለሁ ይበሉ።';
+        rErr.style.display = 'block';
+        return;
+      }
+      if (!document.getElementById('arrivedChk').checked) {
+        rErr.textContent = 'ስህተት! መዳረሻው ጋር አልደረስክም።';
+        rErr.style.display = 'block';
+        return;
+      }
+      document.getElementById('arriveBox').classList.add('hidden');
+      document.getElementById('rStatus').textContent = '✅ ደርሷል — የሞተርኛ ገቢ፡ ' + order.earn.toFixed(1) + ' ብር';
+    }
+
+    function resetAll() {
+      ['pPhone','dPhone','pLoc','dLoc'].forEach(id => document.getElementById(id).value = '');
+      pickupLatLng = null; dropoffLatLng = null; calculatedKm = 0; order = null;
+      if (pMarker) map.removeLayer(pMarker);
+      if (dMarker) map.removeLayer(dMarker);
+      if (routeLine) map.removeLayer(routeLine);
+      document.getElementById('mapHint').innerHTML = 'ካርታ ላይ <b>መነሻ</b> እና <b>መዳረሻ</b> ቦታውን ይንኩ — ርቀቱን በራሱ ያሰላል!';
+      document.getElementById('priceBox').style.display = 'none';
+      document.getElementById('riderCard').classList.add('hidden');
+      document.getElementById('customerCard').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
